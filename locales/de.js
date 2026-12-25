@@ -94,6 +94,11 @@ const translations = { de: {
           gameMemory: "Mond-Memory", gameMemoryDescription: "Dreh Karten um und finde die Paare!",
           gameOdd: "Außenseiter-Rätsel", gameOddDescription: "Finde das Bild, das nicht dazugehört!",
           gameLogic: "Bild-Logik", gameLogicDescription: "Finde heraus, was zusammengehört!",
+          gameIspy: "Ich sehe was! Schatzsuche", gameIspyDescription: "Finde alle drei versteckten Bilder!",
+          gameMaze: "Labyrinth-Mission", gameMazeDescription: "Führe deine Rakete durch ein neues Labyrinth!",
+          gameStory: "Geschichten-Kette", gameStoryDescription: "Erfindet abwechselnd eine Geschichte!",
+          gameOpposites: "Das Gegenteil-Spiel", gameOppositesDescription: "Mach das Gegenteil von dem, was der Roboter sagt!",
+          speakerRobot: "Der Roboter", speakerAlien: "Das Alien",
           groupSpace: "Weltraum", groupAnimals: "Tiere", groupFood: "Essen", groupThings: "Dinge",
           buddyReady: "Psst … Ich habe Snacks eingepackt! Ich bin startklar.",
           buddyGameReady: "{game} ist bereit! Los geht's mit den Rätseln!",
@@ -130,6 +135,36 @@ const translations = { de: {
           memoryMismatch: "Noch kein Paar! Merke dir, wo die Bilder liegen.",
           memoryStar: "Stern", memoryMoon: "Mond", memoryRocket: "Rakete", memoryPlanet: "Planet",
           memoryResult: "Du hast alle {total} Paare gefunden und {stars} gesammelt! Dein Gedächtnis ist galaktisch gut!",
+          iSpyMission: "SCHATZ-SUCHE", iSpyProgress: "{score} / {total} Schätze gefunden",
+          iSpyTitle: "Ich sehe was!", iSpyInstructions: "Finde alle drei Bilder des gesuchten Gegenstands.",
+          iSpyTarget: "Suche: {name}", iSpyTargetTile: "{name}", iSpySearchTile: "Bild {number}",
+          iSpyBoard: "Finde die versteckten Schatzbilder",
+          iSpyTry: "Das war es nicht. Such weiter!", iSpyOneFound: "Eins gefunden! Such weiter.",
+          iSpyAllFound: "Alle drei gefunden! Gut aufgepasst!",
+          iSpyNext: "Nächster Schatz →",
+          iSpyResult: "Du hast alle {total} Schätze gefunden und {stars} gesammelt. Super aufgepasst!",
+          mazeMission: "LABYRINTH-MISSION", mazeProgress: "{moves} Schritte",
+          mazeTitle: "Hilf der Rakete zum Stern!", mazeInstructions: "Nutze die Pfeile oder die Pfeiltasten auf der Tastatur.",
+          mazeControls: "Richtungssteuerung fürs Labyrinth", mazeBoardLabel: "Weltraum-Labyrinth",
+          mazeMoveUp: "Nach oben", mazeMoveDown: "Nach unten", mazeMoveLeft: "Nach links", mazeMoveRight: "Nach rechts",
+          mazeBlocked: "Eine Weltraumwand! Versuch einen anderen Weg.", mazeResult: "Du hast den Stern in {moves} Schritten gefunden. Toll navigiert!",
+          storyMission: "GESCHICHTEN-KETTE", storyProgress: "{score} / {total} Sätze hinzugefügt",
+          storyTitle: "Wir erfinden zusammen eine Geschichte!", storyInstructions: "Wechselt euch ab. Jeder Satz führt das Abenteuer weiter.",
+          storyExplorer: "Weltraumforscher", storyBuddy: "Reisepartner",
+          storyTurn: "Runde {current} von {total} — {player}, füge einen Satz hinzu!",
+          storyInputLabel: "Dein Satz", storyPlaceholder: "Es war einmal …",
+          storyAdd: "Satz hinzufügen", storyNeedSentence: "Schreib einen Satz für die Geschichte.",
+          storyResult: "Ihr habt zusammen eine Geschichte mit {turns} Sätzen erfunden. Lest sie laut vor!",
+          screenFreeTitle: "Lust auf eine Pause ohne Bildschirm?",
+          screenFreeDescription: "Probiert eines dieser Spiele zusammen aus und legt dann das Gerät weg.",
+          twentyQuestionsTitle: "20 Fragen",
+          twentyQuestionsDescription: "Denk dir ein Tier oder einen Gegenstand aus. Stellt abwechselnd Ja-Nein-Fragen, bis jemand es errät.",
+          groceryMemoryTitle: "Einkaufslisten-Memory",
+          groceryMemoryDescription: "Sagt: „Ich war einkaufen und habe … gekauft.“ Wiederholt die Liste und fügt reihum etwas hinzu.",
+          travelStoryTitle: "Geschichten-Kette",
+          travelStoryDescription: "Jeder sagt abwechselnd einen Satz und erfindet so eine lustige, überraschende Geschichte.",
+          travelOppositesTitle: "Das Gegenteil-Spiel",
+          travelOppositesDescription: "Eine Person nennt eine einfache Bewegung. Alle machen das Gegenteil!",
           pageTitle: "Little Orbit — Große Weltraumabenteuer!",
           pageDescription: "Ein fröhliches Rätsel- und Quizabenteuer für neugierige Weltraumforscher."
         } };
@@ -152,7 +187,9 @@ const pools = {
   riddleSequence: "Welche Zahl kommt als Nächstes? {first}, {second}, {third}, …",
   riddleSequenceHint: "Finde heraus, wie viel jeweils dazukommt.",
   wordMissing: "Welcher Buchstabe fehlt? {word}", wordMissingHint: "Sprich das Wort laut aus.",
-  logicPrompt: "Welches Bild passt zu diesen beiden?", logicHint: "Was haben die Bilder gemeinsam?"
+  logicPrompt: "Welches Bild passt zu diesen beiden?", logicHint: "Was haben die Bilder gemeinsam?",
+  oppositePrompt: "{speaker} sagt „{word}“! Wähle das Gegenteil.",
+  oppositeHint: "Finde ein Wort mit der entgegengesetzten Bedeutung."
 };
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ";
 const itemGroups = {
@@ -176,10 +213,16 @@ const itemGroups = {
 const items = Object.entries(itemGroups).flatMap(([category, group]) =>
   group.map(([emoji, name], index) => ({ id: `${category}-${index}`, emoji, name, category }))
 );
+const oppositePairs = [
+  ["⬆️", "oben", "unten"], ["⬅️", "links", "rechts"], ["🐢", "langsam", "schnell"], ["🐘", "groß", "klein"],
+  ["☀️", "Tag", "Nacht"], ["🔥", "heiß", "kalt"], ["🔓", "offen", "geschlossen"], ["🔊", "laut", "leise"],
+  ["😊", "fröhlich", "traurig"], ["💧", "nass", "trocken"]
+];
 const praise = { de: ["Klasse nachgedacht!", "Du hast es geknackt!", "Dein Gehirn ist blitzschnell!", "Rätsel super gelöst!", "Sternenstarke Lösung!"] };
 const gameKeys = {
   math: "gameMath", words: "gameWords", patterns: "gamePatterns", nature: "gameNature",
-  shapes: "gameShapes", memory: "gameMemory", odd: "gameOdd", logic: "gameLogic"
+  shapes: "gameShapes", memory: "gameMemory", odd: "gameOdd", logic: "gameLogic",
+  ispy: "gameIspy", maze: "gameMaze", story: "gameStory", opposites: "gameOpposites"
 };
 const resultGameKeys = { math: "gameResultMath", words: "gameResultWords", patterns: "gameResultPatterns", nature: "gameResultNature" };
 window.QUIZORAMA_LOCALE = {
@@ -188,6 +231,7 @@ window.QUIZORAMA_LOCALE = {
   items,
   alphabet,
   pools,
+  oppositePairs,
   translations: translations.de,
   praise: praise.de,
   gameKeys,

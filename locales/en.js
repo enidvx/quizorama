@@ -52,6 +52,11 @@ const translations = { en: {
           gameMemory: "Memory Moon", gameMemoryDescription: "Flip cards and find the matching pairs!",
           gameOdd: "Odd One Out", gameOddDescription: "Find the picture that doesn't belong!",
           gameLogic: "Picture Logic", gameLogicDescription: "Find what belongs together!",
+          gameIspy: "I Spy Treasure Hunt", gameIspyDescription: "Find all three hidden copies of each object!",
+          gameMaze: "Maze Mission", gameMazeDescription: "Guide your rocket through a new maze!",
+          gameStory: "Story Chain", gameStoryDescription: "Take turns adding a sentence to a story!",
+          gameOpposites: "Opposite Switch", gameOppositesDescription: "Do the opposite of what the robot says!",
+          speakerRobot: "The robot", speakerAlien: "The alien",
           groupSpace: "Space", groupAnimals: "Animals", groupFood: "Food", groupThings: "Things",
           buddyReady: "Psst… I packed snacks for the trip! Ready when you are.",
           buddyGameReady: "{game} is ready! Let's solve some puzzles!",
@@ -88,6 +93,36 @@ const translations = { en: {
           memoryMismatch: "Not a pair yet! Try to remember where each picture is.",
           memoryStar: "Star", memoryMoon: "Moon", memoryRocket: "Rocket", memoryPlanet: "Planet",
           memoryResult: "You found all {total} matching pairs and earned {stars}! Your memory is out of this world!",
+          iSpyMission: "TREASURE SCAN", iSpyProgress: "{score} / {total} treasures found",
+          iSpyTitle: "I Spy!", iSpyInstructions: "Find all three copies of the object in the picture board.",
+          iSpyTarget: "Look for: {name}", iSpyTargetTile: "{name}", iSpySearchTile: "Picture {number}",
+          iSpyBoard: "Find the hidden treasure pictures",
+          iSpyTry: "Not that one. Keep looking!", iSpyOneFound: "You found one! Keep searching.",
+          iSpyAllFound: "You found all three! Treasure spotted!",
+          iSpyNext: "Next treasure →",
+          iSpyResult: "You found all {total} treasures and earned {stars}. Great spotting!",
+          mazeMission: "MAZE MISSION", mazeProgress: "{moves} moves",
+          mazeTitle: "Help the rocket find the star!", mazeInstructions: "Use the arrows or keyboard arrows to find your way.",
+          mazeControls: "Maze direction controls", mazeBoardLabel: "Space maze",
+          mazeMoveUp: "Move up", mazeMoveDown: "Move down", mazeMoveLeft: "Move left", mazeMoveRight: "Move right",
+          mazeBlocked: "A space wall! Try another way.", mazeResult: "You found the star in {moves} moves. What a great navigator!",
+          storyMission: "STORY CHAIN", storyProgress: "{score} / {total} sentences added",
+          storyTitle: "Let's make a story together!", storyInstructions: "Take turns. Add one sentence to continue the adventure.",
+          storyExplorer: "Explorer", storyBuddy: "Travel buddy",
+          storyTurn: "Turn {current} of {total} — {player}, add a sentence!",
+          storyInputLabel: "Your sentence", storyPlaceholder: "Once upon a time…",
+          storyAdd: "Add sentence", storyNeedSentence: "Type a sentence to add to the story.",
+          storyResult: "You made a story together with {turns} sentences. Read it aloud!",
+          screenFreeTitle: "Ready for a screen-free break?",
+          screenFreeDescription: "Try one of these together, then put the screen away.",
+          twentyQuestionsTitle: "20 Questions",
+          twentyQuestionsDescription: "Think of an animal or object. Take turns asking yes-or-no questions until someone guesses it.",
+          groceryMemoryTitle: "Grocery Store Memory",
+          groceryMemoryDescription: "Say “I went shopping and bought…” Each player repeats the list and adds one new item.",
+          travelStoryTitle: "Story Chain",
+          travelStoryDescription: "Take turns saying one sentence each to make a silly, surprising story.",
+          travelOppositesTitle: "Opposite Instructions",
+          travelOppositesDescription: "One person gives a simple action. Everyone does the opposite!",
           pageTitle: "Little Orbit — Big brain adventures!",
           pageDescription: "Blast off on a cheerful quiz-and-puzzle adventure for curious young explorers."
         } };
@@ -110,7 +145,9 @@ const pools = {
   riddleSequence: "What number comes next? {first}, {second}, {third}, …",
   riddleSequenceHint: "Find how much the numbers grow each time.",
   wordMissing: "Fill in the missing letter: {word}", wordMissingHint: "Say the word out loud.",
-  logicPrompt: "Which picture belongs with these?", logicHint: "Look for something the pictures have in common."
+  logicPrompt: "Which picture belongs with these?", logicHint: "Look for something the pictures have in common.",
+  oppositePrompt: "{speaker} says “{word}”! Choose the opposite.",
+  oppositeHint: "Think of a word that means the other thing."
 };
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const itemGroups = {
@@ -134,10 +171,16 @@ const itemGroups = {
 const items = Object.entries(itemGroups).flatMap(([category, group]) =>
   group.map(([emoji, name], index) => ({ id: `${category}-${index}`, emoji, name, category }))
 );
+const oppositePairs = [
+  ["⬆️", "up", "down"], ["⬅️", "left", "right"], ["🐢", "slow", "fast"], ["🐘", "big", "small"],
+  ["☀️", "day", "night"], ["🔥", "hot", "cold"], ["🔓", "open", "closed"], ["🔊", "loud", "quiet"],
+  ["😊", "happy", "sad"], ["💧", "wet", "dry"]
+];
 const praise = { en: ["Brilliant thinking!", "You cracked it, explorer!", "Your brain is zooming!", "Fantastic puzzle power!", "Super-star solving!"] };
 const gameKeys = {
   math: "gameMath", words: "gameWords", patterns: "gamePatterns", nature: "gameNature",
-  shapes: "gameShapes", memory: "gameMemory", odd: "gameOdd", logic: "gameLogic"
+  shapes: "gameShapes", memory: "gameMemory", odd: "gameOdd", logic: "gameLogic",
+  ispy: "gameIspy", maze: "gameMaze", story: "gameStory", opposites: "gameOpposites"
 };
 const resultGameKeys = { math: "gameMath", words: "gameWords", patterns: "gamePatterns", nature: "gameNature" };
 window.QUIZORAMA_LOCALE = {
@@ -146,6 +189,7 @@ window.QUIZORAMA_LOCALE = {
   items,
   alphabet,
   pools,
+  oppositePairs,
   translations: translations.en,
   praise: praise.en,
   gameKeys,

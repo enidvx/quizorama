@@ -197,6 +197,28 @@
     });
   }
 
+  function makeOppositeQuestions(pairs, copy, translations) {
+    const words = pairs.flatMap(([, first, second]) => [first, second]);
+    const speakers = [translations.speakerRobot, translations.speakerAlien];
+    return pairs.flatMap(([emoji, first, second], pairIndex) =>
+      [first, second].flatMap((word, directionIndex) => {
+        const answer = word === first ? second : first;
+        return speakers.map((speaker, speakerIndex) => {
+          const seed = pairIndex * 4 + directionIndex * 2 + speakerIndex;
+          const distractors = [];
+          for (let offset = 0; offset < words.length && distractors.length < 3; offset++) {
+            const candidate = words[(seed + offset) % words.length];
+            if (candidate !== word && candidate !== answer && !distractors.includes(candidate)) distractors.push(candidate);
+          }
+          const options = withAnswer(answer, distractors, seed);
+          return makeQuestion(`opposite-${pairIndex}-${directionIndex}-${speakerIndex}`, emoji,
+            format(copy.oppositePrompt, { speaker, word }), copy.oppositeHint,
+            options.choices, options.answer);
+        });
+      })
+    );
+  }
+
   function makeShapes(translations) {
     const types = [
       { id: "circle", nameKey: "shapeCircle", type: "circle" },
@@ -238,7 +260,8 @@
       patterns: makePatternQuestions(pools),
       nature: makeNatureQuestions(items, pools, translations),
       odd: makeOddQuestions(items, pools),
-      logic: makeLogicQuestions(items, pools)
+      logic: makeLogicQuestions(items, pools),
+      opposites: makeOppositeQuestions(locale.oppositePairs, pools, translations)
     };
     const questions = Object.fromEntries(Object.entries(generated).map(([game, pool]) => [
       game,
