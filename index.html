@@ -65,6 +65,22 @@
           <span class="card-check" aria-hidden="true">✓</span><span class="card-emoji" aria-hidden="true">🧩</span>
           <h3 data-i18n="gameLogic">Picture Logic</h3><p data-i18n="gameLogicDescription">Find what belongs together!</p>
         </button>
+        <button class="game-card" type="button" data-game="ispy" aria-pressed="false">
+          <span class="card-check" aria-hidden="true">✓</span><span class="card-emoji" aria-hidden="true">🔎</span>
+          <h3 data-i18n="gameIspy">I Spy Treasure Hunt</h3><p data-i18n="gameIspyDescription">Find all three hidden copies of each object!</p>
+        </button>
+        <button class="game-card" type="button" data-game="maze" aria-pressed="false">
+          <span class="card-check" aria-hidden="true">✓</span><span class="card-emoji" aria-hidden="true">🧭</span>
+          <h3 data-i18n="gameMaze">Maze Mission</h3><p data-i18n="gameMazeDescription">Guide your rocket through a new maze!</p>
+        </button>
+        <button class="game-card" type="button" data-game="story" aria-pressed="false">
+          <span class="card-check" aria-hidden="true">✓</span><span class="card-emoji" aria-hidden="true">📖</span>
+          <h3 data-i18n="gameStory">Story Chain</h3><p data-i18n="gameStoryDescription">Take turns adding a sentence to a story!</p>
+        </button>
+        <button class="game-card" type="button" data-game="opposites" aria-pressed="false">
+          <span class="card-check" aria-hidden="true">✓</span><span class="card-emoji" aria-hidden="true">🔄</span>
+          <h3 data-i18n="gameOpposites">Opposite Switch</h3><p data-i18n="gameOppositesDescription">Do the opposite of what the robot says!</p>
+        </button>
         <button class="game-card" type="button" data-game="shapes" aria-pressed="false">
           <span class="card-check" aria-hidden="true">✓</span><span class="card-emoji" aria-hidden="true">🔷</span>
           <h3 data-i18n="gameShapes">Shape Station</h3><p data-i18n="gameShapesDescription">Drag shapes to their matching spots!</p>
@@ -107,6 +123,40 @@
           <div class="memory-grid" id="memory-grid" role="group"></div>
           <p class="hands-on-feedback" id="memory-feedback" aria-live="polite"></p>
         </div>
+        <div class="hands-on-area" id="ispy-play-area" hidden>
+          <span class="hands-on-emoji" aria-hidden="true">🔎</span>
+          <h2 id="ispy-title"></h2>
+          <p id="ispy-instructions"></p>
+          <p class="ispy-target" id="ispy-target" aria-live="polite"></p>
+          <div class="ispy-board" id="ispy-board" role="group"></div>
+          <p class="hands-on-feedback" id="ispy-feedback" aria-live="polite"></p>
+          <button class="next-button" id="ispy-next" type="button"></button>
+        </div>
+        <div class="hands-on-area" id="maze-play-area" hidden>
+          <span class="hands-on-emoji" aria-hidden="true">🧭</span>
+          <h2 id="maze-title"></h2>
+          <p id="maze-instructions"></p>
+          <div class="maze-board" id="maze-board" role="grid"></div>
+          <div class="maze-controls" role="group" aria-label="Maze controls" data-i18n-aria="mazeControls">
+            <button class="maze-control maze-up" type="button" data-maze-move="up" aria-label="Move up" data-i18n-aria="mazeMoveUp">▲</button>
+            <button class="maze-control maze-left" type="button" data-maze-move="left" aria-label="Move left" data-i18n-aria="mazeMoveLeft">◀</button>
+            <button class="maze-control maze-down" type="button" data-maze-move="down" aria-label="Move down" data-i18n-aria="mazeMoveDown">▼</button>
+            <button class="maze-control maze-right" type="button" data-maze-move="right" aria-label="Move right" data-i18n-aria="mazeMoveRight">▶</button>
+          </div>
+          <p class="hands-on-feedback" id="maze-feedback" aria-live="polite"></p>
+        </div>
+        <div class="hands-on-area" id="story-play-area" hidden>
+          <span class="hands-on-emoji" aria-hidden="true">📖</span>
+          <h2 id="story-title"></h2>
+          <p id="story-instructions"></p>
+          <p class="story-turn" id="story-turn"></p>
+          <ol class="story-lines" id="story-lines" aria-live="polite"></ol>
+          <form class="story-form" id="story-form">
+            <label for="story-input" data-i18n="storyInputLabel">Your sentence</label>
+            <textarea id="story-input" rows="2" maxlength="100" required placeholder="Once upon a time…" data-i18n-placeholder="storyPlaceholder"></textarea>
+            <button class="next-button" id="story-submit" type="submit" data-i18n="storyAdd">Add sentence</button>
+          </form>
+        </div>
       </div>
       <aside class="side-panel" aria-label="Your space buddy" data-i18n-aria="spaceBuddy">
         <h3 data-i18n="missionControl">Mission control</h3>
@@ -116,6 +166,16 @@
       </aside>
     </section>
     <p class="bottom-note" data-i18n="bottomNote">🌈 There are no wrong turns in learning. Give it a go!</p>
+    <section class="travel-break" aria-labelledby="screen-free-heading">
+      <h2 id="screen-free-heading" data-i18n="screenFreeTitle">Ready for a screen-free break?</h2>
+      <p data-i18n="screenFreeDescription">Try one of these together, then put the screen away.</p>
+      <div class="screen-free-grid">
+        <article><h3 data-i18n="twentyQuestionsTitle">20 Questions</h3><p data-i18n="twentyQuestionsDescription"></p></article>
+        <article><h3 data-i18n="groceryMemoryTitle">Grocery Store Memory</h3><p data-i18n="groceryMemoryDescription"></p></article>
+        <article><h3 data-i18n="travelStoryTitle">Story Chain</h3><p data-i18n="travelStoryDescription"></p></article>
+        <article><h3 data-i18n="travelOppositesTitle">Opposite Instructions</h3><p data-i18n="travelOppositesDescription"></p></article>
+      </div>
+    </section>
   </main>
 
   <div class="overlay" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">

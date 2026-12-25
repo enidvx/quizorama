@@ -72,6 +72,16 @@
     gameOddDescription: "Gjej figurën që nuk i përket grupit!",
     gameLogic: "Logjika me figura",
     gameLogicDescription: "Gjej cilat figura shkojnë bashkë!",
+    gameIspy: "Gjuetia e Thesarit",
+    gameIspyDescription: "Gjej të tria figurat e fshehura!",
+    gameMaze: "Misioni në Labirint",
+    gameMazeDescription: "Drejtoje raketën nëpër një labirint të ri!",
+    gameStory: "Vazhdo Tregimin",
+    gameStoryDescription: "Shtoni me radhë nga një fjali në tregim!",
+    gameOpposites: "Loja e të Kundërtave",
+    gameOppositesDescription: "Bëj të kundërtën e asaj që thotë roboti!",
+    speakerRobot: "Roboti",
+    speakerAlien: "Alien-i",
     groupSpace: "Hapësira",
     groupAnimals: "Kafshë",
     groupFood: "Ushqime",
@@ -142,6 +152,53 @@
     memoryRocket: "Raketë",
     memoryPlanet: "Planet",
     memoryResult: "Gjete të gjitha {total} çiftet dhe fitove {stars}! Kujtesë yjore!",
+    iSpyMission: "GJUETIA E THESARIT",
+    iSpyProgress: "{score} / {total} thesare të gjetura",
+    iSpyTitle: "Gjej figurën!",
+    iSpyInstructions: "Gjej të tria figurat e sendit që kërkojmë.",
+    iSpyTarget: "Kërko: {name}",
+    iSpyTargetTile: "{name}",
+    iSpySearchTile: "Figura {number}",
+    iSpyBoard: "Gjej figurat e fshehura të thesarit",
+    iSpyTry: "Nuk është ajo. Vazhdo të kërkosh!",
+    iSpyOneFound: "Gjete një! Kërko të tjerat.",
+    iSpyAllFound: "I gjete të tria! Sy të mprehtë!",
+    iSpyNext: "Thesari tjetër →",
+    iSpyResult: "Gjete të gjitha {total} thesaret dhe fitove {stars}. Sa mirë kërkove!",
+    mazeMission: "MISIONI NË LABIRINT",
+    mazeProgress: "{moves} lëvizje",
+    mazeTitle: "Ndihmoje raketën të gjejë yllin!",
+    mazeInstructions: "Përdor shigjetat ose tastet e shigjetave për të gjetur rrugën.",
+    mazeControls: "Kontrollet e drejtimit në labirint",
+    mazeBoardLabel: "Labirinti i hapësirës",
+    mazeMoveUp: "Lëviz lart",
+    mazeMoveDown: "Lëviz poshtë",
+    mazeMoveLeft: "Lëviz majtas",
+    mazeMoveRight: "Lëviz djathtas",
+    mazeBlocked: "Një mur hapësinor! Provo një rrugë tjetër.",
+    mazeResult: "E gjete yllin me {moves} lëvizje. Lundrove shkëlqyeshëm!",
+    storyMission: "VAZHDO TREGIMIN",
+    storyProgress: "{score} / {total} fjali të shtuara",
+    storyTitle: "Le të krijojmë një tregim bashkë!",
+    storyInstructions: "Merrni radhë. Shtoni nga një fjali për të vazhduar aventurën.",
+    storyExplorer: "Eksploruesi",
+    storyBuddy: "Shoku i udhëtimit",
+    storyTurn: "Radha {current} nga {total} — {player}, shto një fjali!",
+    storyInputLabel: "Fjalia jote",
+    storyPlaceholder: "Na ishte njëherë…",
+    storyAdd: "Shto fjalinë",
+    storyNeedSentence: "Shkruaj një fjali për tregimin.",
+    storyResult: "Krijuat bashkë një tregim me {turns} fjali. Tani lexojeni me zë!",
+    screenFreeTitle: "Gati për një pushim pa ekran?",
+    screenFreeDescription: "Luani bashkë njërën prej këtyre lojërave dhe pastaj lëreni pajisjen mënjanë.",
+    twentyQuestionsTitle: "20 Pyetje",
+    twentyQuestionsDescription: "Mendo për një kafshë ose send. Bëni me radhë pyetje me po ose jo derisa dikush ta gjejë.",
+    groceryMemoryTitle: "Kujtesa e Dyqanit",
+    groceryMemoryDescription: "Thuaj: “Shkova në dyqan dhe bleva…” Të tjerët përsërisin listën dhe shtojnë nga një send.",
+    travelStoryTitle: "Vazhdo Tregimin",
+    travelStoryDescription: "Shtoni me radhë nga një fjali për të krijuar një tregim qesharak e të papritur.",
+    travelOppositesTitle: "Loja e të Kundërtave",
+    travelOppositesDescription: "Njëri thotë një veprim të thjeshtë. Të gjithë bëjnë të kundërtën!",
     gameResultMath: "Mjegullnaja e Numrave",
     gameResultWords: "Pylli i Fjalëve",
     gameResultPatterns: "Planeti i Modeleve",
@@ -185,7 +242,9 @@
     wordMissing: "Plotëso shkronjën që mungon: {word}",
     wordMissingHint: "Thuaje fjalën me zë.",
     logicPrompt: "Cila figurë shkon me këto të dyja?",
-    logicHint: "Mendo çfarë kanë të përbashkët."
+    logicHint: "Mendo çfarë kanë të përbashkët.",
+    oppositePrompt: "{speaker} thotë “{word}”! Zgjidh të kundërtën.",
+    oppositeHint: "Mendo për një fjalë me kuptim të kundërt."
   };
   const alphabet = "ABCÇDEËFGHIJKLMNOPQRSTUVWXYZ";
   const itemGroups = {
@@ -209,10 +268,16 @@
   const items = Object.entries(itemGroups).flatMap(([category, group]) =>
     group.map(([emoji, name], index) => ({ id: `${category}-${index}`, emoji, name, category }))
   );
+  const oppositePairs = [
+    ["⬆️", "lart", "poshtë"], ["⬅️", "majtas", "djathtas"], ["🐢", "ngadalë", "shpejt"], ["🐘", "i madh", "i vogël"],
+    ["☀️", "ditë", "natë"], ["🔥", "nxehtë", "ftohtë"], ["🔓", "hapur", "mbyllur"], ["🔊", "me zë të lartë", "qetë"],
+    ["😊", "i lumtur", "i trishtuar"], ["💧", "i lagur", "i thatë"]
+  ];
   const gameKeys = {
     math: "gameMath", words: "gameWords", patterns: "gamePatterns",
     nature: "gameNature", shapes: "gameShapes", memory: "gameMemory",
-    odd: "gameOdd", logic: "gameLogic"
+    odd: "gameOdd", logic: "gameLogic", ispy: "gameIspy",
+    maze: "gameMaze", story: "gameStory", opposites: "gameOpposites"
   };
   const resultGameKeys = {
     math: "gameResultMath", words: "gameResultWords",
@@ -224,6 +289,7 @@
     items,
     alphabet,
     pools,
+    oppositePairs,
     translations,
     praise,
     gameKeys,

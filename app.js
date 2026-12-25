@@ -11,7 +11,10 @@
         sound: true, theme: "dark", lang: locale.lang, order: [], locked: false, selectedAnswer: null,
         shapeOrder: [], shapePlaced: {}, shapeSelected: null, shapeFeedbackKey: "", shapeFeedbackId: "", shapeWrongTarget: null, shapeDrag: null,
         memoryCards: [], memoryRevealed: [], memoryMatched: [], memoryOpen: [], memoryLocked: false,
-        memoryFeedbackKey: "", memoryTimer: null, audio: null
+        memoryFeedbackKey: "", memoryTimer: null, audio: null,
+        ispyTargets: [], ispyRound: 0, ispyBoard: [], ispyFound: 0, ispyComplete: false, ispyFeedbackKey: "",
+        maze: null, mazeMoves: 0, mazeFeedbackKey: "",
+        storySentences: []
       };
       const $ = (id) => document.getElementById(id);
 
@@ -38,6 +41,9 @@
         document.querySelectorAll("[data-i18n-aria]").forEach((element) => {
           element.setAttribute("aria-label", text(element.dataset.i18nAria));
         });
+        document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+          element.setAttribute("placeholder", text(element.dataset.i18nPlaceholder));
+        });
         $("language-switch").value = languagePages[state.lang];
         $("sound-toggle").setAttribute("aria-label", text(state.sound ? "soundOff" : "soundOn"));
         $("sound-toggle").title = text(state.sound ? "soundOff" : "soundOn");
@@ -47,6 +53,9 @@
         updateStarCount();
         if (state.game === "shapes") renderShapeGame();
         else if (state.game === "memory") renderMemoryGame();
+        else if (state.game === "ispy") renderISpyGame();
+        else if (state.game === "maze") renderMazeGame();
+        else if (state.game === "story") renderStoryGame();
         else if (!state.finished && state.order.length) renderQuestion();
         if (state.finished) renderResult();
       }
@@ -57,6 +66,27 @@
           [result[i], result[j]] = [result[j], result[i]];
         }
         return result;
+      }
+      function createMaze() {
+        const size = 7;
+        const length = size * 2 + 1;
+        const grid = Array.from({ length }, () => Array(length).fill(1));
+        const stack = [{ x: 1, y: 1 }];
+        grid[1][1] = 0;
+        while (stack.length) {
+          const current = stack[stack.length - 1];
+          const next = shuffle([[0, -2], [2, 0], [0, 2], [-2, 0]])
+            .map(([dx, dy]) => ({ x: current.x + dx, y: current.y + dy, dx, dy }))
+            .filter((cell) => cell.x > 0 && cell.y > 0 && cell.x < length - 1 && cell.y < length - 1 && grid[cell.y][cell.x] === 1)[0];
+          if (!next) {
+            stack.pop();
+            continue;
+          }
+          grid[current.y + next.dy / 2][current.x + next.dx / 2] = 0;
+          grid[next.y][next.x] = 0;
+          stack.push({ x: next.x, y: next.y });
+        }
+        return { grid, player: { x: 1, y: 1 }, exit: { x: length - 2, y: length - 2 } };
       }
       function playTone(frequency, duration = .12) {
         if (!state.sound) return;
@@ -80,12 +110,18 @@
         $("question-area").hidden = mode !== "quiz";
         $("shape-play-area").hidden = mode !== "shapes";
         $("memory-play-area").hidden = mode !== "memory";
+        $("ispy-play-area").hidden = mode !== "ispy";
+        $("maze-play-area").hidden = mode !== "maze";
+        $("story-play-area").hidden = mode !== "story";
       }
       function startSelectedMission() {
         clearTimeout(state.memoryTimer);
         state.memoryTimer = null;
         if (state.game === "shapes") startShapeMission();
         else if (state.game === "memory") startMemoryMission();
+        else if (state.game === "ispy") startISpyMission();
+        else if (state.game === "maze") startMazeMission();
+        else if (state.game === "story") startStoryMission();
         else startMission();
       }
       function startShapeMission() {
@@ -293,6 +329,233 @@
         $("buddy-caption").textContent = text("buddyReady");
         renderMemoryGame();
       }
+      function startISpyMission() {
+        state.finished = false;
+        state.round = 0;
+        state.score = 0;
+        state.streak = 0;
+        state.missionTotal = roundsPerMission;
+        state.ispyTargets = shuffle(memoryDefinitions).slice(0, roundsPerMission);
+        state.ispyRound = 0;
+        state.order = [];
+        setPlayArea("ispy");
+        $("result-overlay").classList.remove("show");
+        $("streak-count").textContent = "0";
+        $("buddy").textContent = "🦊";
+        $("buddy-caption").textContent = text("buddyReady");
+        prepareISpyBoard();
+      }
+      function prepareISpyBoard() {
+        const target = state.ispyTargets[state.ispyRound];
+        const decoys = shuffle(memoryDefinitions.filter((item) => item.id !== target.id)).slice(0, 13);
+        state.ispyBoard = shuffle([
+          ...Array.from({ length: 3 }, () => ({ ...target, isTarget: true, found: false })),
+          ...decoys.map((item) => ({ ...item, isTarget: false, found: false }))
+        ]);
+        state.ispyFound = 0;
+        state.ispyComplete = false;
+        state.ispyFeedbackKey = "";
+        renderISpyGame();
+      }
+      function renderISpyGame(focusIndex = null) {
+        const target = state.ispyTargets[state.ispyRound];
+        $("round-label").textContent = `${text("iSpyMission")} · ${text("mission", { current: state.ispyRound + 1, total: state.missionTotal })}`;
+        $("progress-label").textContent = text("iSpyProgress", { score: state.score, total: state.missionTotal });
+        $("progress-fill").style.width = `${state.score / state.missionTotal * 100}%`;
+        const progress = document.querySelector('[role="progressbar"]');
+        progress.setAttribute("aria-valuemax", String(state.missionTotal));
+        progress.setAttribute("aria-valuenow", String(state.score));
+        $("ispy-title").textContent = text("iSpyTitle");
+        $("ispy-instructions").textContent = text("iSpyInstructions");
+        $("ispy-target").textContent = `${target.emoji} ${text("iSpyTarget", { name: target.name })}`;
+        $("ispy-board").setAttribute("aria-label", text("iSpyBoard"));
+        $("ispy-board").replaceChildren();
+        state.ispyBoard.forEach((item, index) => {
+          const tile = document.createElement("button");
+          tile.type = "button";
+          tile.className = `ispy-tile${item.found ? " found" : ""}`;
+          tile.textContent = item.emoji;
+          tile.disabled = item.found || state.ispyComplete;
+          tile.setAttribute("aria-label", item.isTarget
+            ? text("iSpyTargetTile", { name: item.name })
+            : text("iSpySearchTile", { number: index + 1 }));
+          tile.addEventListener("click", () => chooseISpyTile(index));
+          $("ispy-board").append(tile);
+        });
+        $("ispy-feedback").textContent = state.ispyFeedbackKey
+          ? text(state.ispyFeedbackKey, { name: target.name }) : "";
+        $("ispy-feedback").className = `hands-on-feedback${state.ispyFeedbackKey === "iSpyTry" ? " miss" : ""}`;
+        $("ispy-next").textContent = text("iSpyNext");
+        $("ispy-next").style.display = state.ispyComplete ? "inline-block" : "none";
+        $("buddy-caption").textContent = state.ispyFeedbackKey === "iSpyTry" ? text("buddyWrong")
+          : state.ispyFeedbackKey ? text("buddyCorrect") : text("buddyReady");
+        updateStarCount();
+        if (focusIndex !== null) $("ispy-board").querySelectorAll("button")[focusIndex]?.focus();
+        else if (state.ispyComplete) $("ispy-next").focus();
+      }
+      function chooseISpyTile(index) {
+        const tile = state.ispyBoard[index];
+        if (tile.found || state.ispyComplete) return;
+        if (!tile.isTarget) {
+          state.ispyFeedbackKey = "iSpyTry";
+          $("buddy").textContent = "🫶";
+          renderISpyGame(index);
+          return;
+        }
+        tile.found = true;
+        state.ispyFound++;
+        if (state.ispyFound === 3) {
+          state.ispyComplete = true;
+          state.score++;
+          state.stars++;
+          state.streak++;
+          state.ispyFeedbackKey = "iSpyAllFound";
+          $("buddy").textContent = "🤩";
+          $("streak-count").textContent = String(state.streak);
+          playTone(660, .11);
+        } else {
+          state.ispyFeedbackKey = "iSpyOneFound";
+        }
+        renderISpyGame(index);
+        $("announcer").textContent = $("ispy-feedback").textContent;
+      }
+      function nextISpyTarget() {
+        if (!state.ispyComplete) return;
+        if (state.ispyRound + 1 === state.missionTotal) {
+          finishHandsOnMission();
+          return;
+        }
+        state.ispyRound++;
+        prepareISpyBoard();
+      }
+      function startMazeMission() {
+        state.finished = false;
+        state.round = 0;
+        state.score = 0;
+        state.streak = 0;
+        state.missionTotal = 1;
+        state.maze = createMaze();
+        state.mazeMoves = 0;
+        state.mazeFeedbackKey = "";
+        state.order = [];
+        setPlayArea("maze");
+        $("result-overlay").classList.remove("show");
+        $("streak-count").textContent = "0";
+        $("buddy").textContent = "🧭";
+        $("buddy-caption").textContent = text("buddyReady");
+        renderMazeGame();
+      }
+      function renderMazeGame() {
+        $("round-label").textContent = text("mazeMission");
+        $("progress-label").textContent = text("mazeProgress", { moves: state.mazeMoves });
+        $("progress-fill").style.width = `${state.score / state.missionTotal * 100}%`;
+        const progress = document.querySelector('[role="progressbar"]');
+        progress.setAttribute("aria-valuemax", String(state.missionTotal));
+        progress.setAttribute("aria-valuenow", String(state.score));
+        $("maze-title").textContent = text("mazeTitle");
+        $("maze-instructions").textContent = text("mazeInstructions");
+        $("maze-board").setAttribute("aria-label", text("mazeBoardLabel"));
+        $("maze-board").replaceChildren();
+        state.maze.grid.forEach((row, y) => row.forEach((wall, x) => {
+          const cell = document.createElement("span");
+          cell.className = `maze-cell${wall ? " wall" : ""}`;
+          if (state.maze.player.x === x && state.maze.player.y === y) cell.classList.add("player");
+          else if (state.maze.exit.x === x && state.maze.exit.y === y) cell.classList.add("exit");
+          if (state.maze.player.x === x && state.maze.player.y === y) cell.textContent = "🚀";
+          else if (state.maze.exit.x === x && state.maze.exit.y === y) cell.textContent = "⭐";
+          cell.setAttribute("aria-hidden", "true");
+          $("maze-board").append(cell);
+        }));
+        $("maze-feedback").textContent = state.mazeFeedbackKey ? text(state.mazeFeedbackKey) : "";
+        $("maze-feedback").className = `hands-on-feedback${state.mazeFeedbackKey === "mazeBlocked" ? " miss" : ""}`;
+        updateStarCount();
+      }
+      function moveMaze(direction) {
+        if (state.game !== "maze" || state.finished || !state.maze) return;
+        const moves = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+        const [dx, dy] = moves[direction];
+        const x = state.maze.player.x + dx;
+        const y = state.maze.player.y + dy;
+        if (state.maze.grid[y][x] !== 0) {
+          state.mazeFeedbackKey = "mazeBlocked";
+          renderMazeGame();
+          return;
+        }
+        state.maze.player = { x, y };
+        state.mazeMoves++;
+        state.mazeFeedbackKey = "";
+        if (x === state.maze.exit.x && y === state.maze.exit.y) {
+          state.score = 1;
+          state.stars++;
+          state.streak = 1;
+          $("buddy").textContent = "🤩";
+          $("streak-count").textContent = "1";
+          playTone(660, .11);
+          renderMazeGame();
+          finishHandsOnMission();
+          return;
+        }
+        renderMazeGame();
+      }
+      function startStoryMission() {
+        state.finished = false;
+        state.round = 0;
+        state.score = 0;
+        state.streak = 0;
+        state.missionTotal = roundsPerMission;
+        state.storySentences = [];
+        state.order = [];
+        setPlayArea("story");
+        $("result-overlay").classList.remove("show");
+        $("streak-count").textContent = "0";
+        $("buddy").textContent = "📖";
+        $("buddy-caption").textContent = text("buddyReady");
+        renderStoryGame();
+        $("story-input").focus();
+      }
+      function renderStoryGame() {
+        $("round-label").textContent = text("storyMission");
+        $("progress-label").textContent = text("storyProgress", { score: state.score, total: state.missionTotal });
+        $("progress-fill").style.width = `${state.score / state.missionTotal * 100}%`;
+        $("story-title").textContent = text("storyTitle");
+        $("story-instructions").textContent = text("storyInstructions");
+        const playerKey = state.storySentences.length % 2 ? "storyBuddy" : "storyExplorer";
+        $("story-turn").textContent = text("storyTurn", {
+          current: state.storySentences.length + 1,
+          total: state.missionTotal,
+          player: text(playerKey)
+        });
+        $("story-lines").replaceChildren();
+        state.storySentences.forEach((sentence) => {
+          const line = document.createElement("li");
+          line.textContent = sentence;
+          $("story-lines").append(line);
+        });
+        const progress = document.querySelector('[role="progressbar"]');
+        progress.setAttribute("aria-valuemax", String(state.missionTotal));
+        progress.setAttribute("aria-valuenow", String(state.score));
+        updateStarCount();
+      }
+      function addStorySentence(event) {
+        event.preventDefault();
+        const sentence = $("story-input").value.trim();
+        if (!sentence) {
+          $("story-turn").textContent = text("storyNeedSentence");
+          $("story-input").focus();
+          return;
+        }
+        state.storySentences.push(sentence);
+        state.round = state.storySentences.length;
+        state.score = state.storySentences.length;
+        state.stars++;
+        state.streak++;
+        $("story-input").value = "";
+        $("buddy-caption").textContent = text("buddyCorrect");
+        $("streak-count").textContent = String(state.streak);
+        renderStoryGame();
+        if (state.score === state.missionTotal) finishHandsOnMission();
+        else $("story-input").focus();
+      }
       function renderMemoryGame(focusIndex = null) {
         $("round-label").textContent = text("memoryMission");
         $("progress-label").textContent = text("memoryProgress", { score: state.score, total: state.missionTotal });
@@ -491,6 +754,12 @@
           $("result-message").textContent = text("shapeResult", { total: state.missionTotal, stars });
         } else if (state.game === "memory") {
           $("result-message").textContent = text("memoryResult", { total: state.missionTotal, stars });
+        } else if (state.game === "ispy") {
+          $("result-message").textContent = text("iSpyResult", { total: state.missionTotal, stars });
+        } else if (state.game === "maze") {
+          $("result-message").textContent = text("mazeResult", { moves: state.mazeMoves });
+        } else if (state.game === "story") {
+          $("result-message").textContent = text("storyResult", { turns: state.storySentences.length });
         } else {
           const gameNameKey = gameKeys[state.game];
           $("result-message").textContent = text("resultMessage", {
@@ -518,13 +787,18 @@
           document.querySelectorAll(".game-card").forEach((item) => item.setAttribute("aria-pressed", String(item === card)));
           $("buddy").textContent = ({
             math: "👾", words: "🦉", patterns: "🤖", nature: "🦕", shapes: "🤖", memory: "🦉",
-            odd: "🦊", logic: "🧩"
+            odd: "🦊", logic: "🧩", ispy: "🔎", maze: "🧭", story: "📖", opposites: "🔄"
           })[state.game];
           $("buddy-caption").textContent = text("buddyGameReady", { game: text(gameKeys[state.game]) });
           startSelectedMission();
         });
       });
       $("next-button").addEventListener("click", nextQuestion);
+      $("ispy-next").addEventListener("click", nextISpyTarget);
+      document.querySelectorAll("[data-maze-move]").forEach((button) => {
+        button.addEventListener("click", () => moveMaze(button.dataset.mazeMove));
+      });
+      $("story-form").addEventListener("submit", addStorySentence);
       $("restart-button").addEventListener("click", startSelectedMission);
       $("sound-toggle").addEventListener("click", () => {
         state.sound = !state.sound;
@@ -546,6 +820,17 @@
         if (event.target === $("result-overlay")) $("restart-button").focus();
       });
       document.addEventListener("keydown", (event) => {
+        if (state.game === "maze") {
+          const directions = {
+            ArrowUp: "up", w: "up", ArrowDown: "down", s: "down",
+            ArrowLeft: "left", a: "left", ArrowRight: "right", d: "right"
+          };
+          const direction = directions[event.key];
+          if (direction) {
+            event.preventDefault();
+            moveMaze(direction);
+          }
+        }
         if (event.key === "Escape" && $("result-overlay").classList.contains("show")) $("restart-button").focus();
       });
       updatePageLanguage();
