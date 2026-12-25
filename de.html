@@ -19,11 +19,12 @@
       <button class="control-button sound-button" id="sound-toggle" type="button" aria-label="Turn sound off" title="Turn sound off">🔊</button>
       <button class="control-button theme-button" id="theme-toggle" type="button" aria-label="Switch to light mode" title="Switch to light mode">☀️</button>
       <select class="control-button language-button" id="language-switch" aria-label="Choose language" data-i18n-aria="switchLanguage"><option value="index.html">EN</option><option value="de.html">DE</option><option value="sq.html">SQ</option></select>
+      <button class="control-button return-button" id="return-to-adventures" type="button" aria-label="Back to adventures" title="Back to adventures" data-i18n-aria="backToAdventures" data-i18n-title="backToAdventures" hidden>← <span data-i18n="returnToAdventures">Adventures</span></button>
     </div>
   </header>
 
   <main>
-    <section class="hero" aria-labelledby="welcome-title">
+    <section class="hero" id="adventure-hero" aria-labelledby="welcome-title">
       <div class="hero-copy">
         <span class="eyebrow"><span aria-hidden="true">✨</span> <span data-i18n="eyebrow">MISSION: CURIOUS</span></span>
         <h1 id="welcome-title"><span data-i18n="welcomeFirst">Ready, little</span><br><span data-i18n="welcomeSecond">space explorer?</span></h1>
@@ -35,13 +36,13 @@
       </div>
     </section>
 
-    <section aria-labelledby="choose-title">
+    <section id="adventure-selection" aria-labelledby="choose-title">
       <div class="section-heading">
         <div><h2 id="choose-title" data-i18n="chooseTitle">Choose your adventure</h2><p data-i18n="chooseDescription">Which kind of brain power will you use?</p></div>
         <span class="round-tag" data-i18n="ages">AGES 6–8</span>
       </div>
       <div class="game-grid" role="group" aria-label="Choose a puzzle type" data-i18n-aria="choosePuzzle">
-        <button class="game-card" type="button" data-game="math" aria-pressed="true">
+        <button class="game-card" type="button" data-game="math" aria-pressed="false">
           <span class="card-check" aria-hidden="true">✓</span><span class="card-emoji" aria-hidden="true">🔢</span>
           <h3 data-i18n="gameMath">Number Nebula</h3><p data-i18n="gameMathDescription">Count, add, and spot the number!</p>
         </button>
@@ -92,13 +93,13 @@
       </div>
     </section>
 
-    <section class="play-layout" aria-label="Your puzzle mission" data-i18n-aria="puzzleMission">
+    <section class="play-layout" id="play-layout" aria-label="Your puzzle mission" data-i18n-aria="puzzleMission" hidden>
       <div class="quiz-panel">
         <div class="quiz-topline"><span id="round-label"></span><span id="progress-label"></span></div>
         <div class="progress-track" role="progressbar" aria-label="Mission progress" data-i18n-aria="missionProgress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><div class="progress-fill" id="progress-fill"></div></div>
         <div class="question-area" id="question-area">
           <div class="question-emoji" id="question-emoji" aria-hidden="true">🍎</div>
-          <h2 class="question-text" id="question-text"></h2>
+          <h2 class="question-text" id="question-text" tabindex="-1"></h2>
           <p class="question-hint" id="question-hint"></p>
           <div class="answers" id="answers" role="group" aria-label="Answer choices" data-i18n-aria="answerChoices"></div>
           <div class="feedback-row" aria-live="polite">
@@ -108,33 +109,41 @@
         </div>
         <div class="hands-on-area" id="shape-play-area" hidden>
           <span aria-hidden="true" style="font-size: 2.3rem">🔷</span>
-          <h2 id="shape-title"></h2>
+          <h2 id="shape-title" tabindex="-1"></h2>
           <p id="shape-instructions"></p>
-          <div class="shape-board">
+          <div class="shape-board" id="shape-match-board">
             <div class="shape-pieces" id="shape-pieces" role="group"></div>
             <div class="shape-targets" id="shape-targets" role="group"></div>
+          </div>
+          <div class="block-builder" id="block-builder" hidden>
+            <div class="block-pieces" id="block-pieces" role="group"></div>
+            <div class="block-board" id="block-board" role="group">
+              <div class="block-board-empty-grid" id="block-board-empty-grid" aria-hidden="true"></div>
+              <div class="block-board-pieces" id="block-board-pieces"></div>
+            </div>
+            <button class="block-reset-button" id="block-reset" type="button" data-i18n="shapeBlockReset" hidden>Try again</button>
           </div>
           <p class="hands-on-feedback" id="shape-feedback" aria-live="polite"></p>
         </div>
         <div class="hands-on-area" id="memory-play-area" hidden>
           <span aria-hidden="true" style="font-size: 2.3rem">🌙</span>
-          <h2 id="memory-title"></h2>
+          <h2 id="memory-title" tabindex="-1"></h2>
           <p id="memory-instructions"></p>
           <div class="memory-grid" id="memory-grid" role="group"></div>
           <p class="hands-on-feedback" id="memory-feedback" aria-live="polite"></p>
         </div>
         <div class="hands-on-area" id="ispy-play-area" hidden>
           <span class="hands-on-emoji" aria-hidden="true">🔎</span>
-          <h2 id="ispy-title"></h2>
+          <h2 id="ispy-title" tabindex="-1"></h2>
           <p id="ispy-instructions"></p>
-          <p class="ispy-target" id="ispy-target" aria-live="polite"></p>
+          <div class="ispy-target" id="ispy-target" aria-live="polite"></div>
           <div class="ispy-board" id="ispy-board" role="group"></div>
           <p class="hands-on-feedback" id="ispy-feedback" aria-live="polite"></p>
           <button class="next-button" id="ispy-next" type="button"></button>
         </div>
         <div class="hands-on-area" id="maze-play-area" hidden>
           <span class="hands-on-emoji" aria-hidden="true">🧭</span>
-          <h2 id="maze-title"></h2>
+          <h2 id="maze-title" tabindex="-1"></h2>
           <p id="maze-instructions"></p>
           <div class="maze-board" id="maze-board" role="grid"></div>
           <div class="maze-controls" role="group" aria-label="Maze controls" data-i18n-aria="mazeControls">
@@ -147,7 +156,7 @@
         </div>
         <div class="hands-on-area" id="story-play-area" hidden>
           <span class="hands-on-emoji" aria-hidden="true">📖</span>
-          <h2 id="story-title"></h2>
+          <h2 id="story-title" tabindex="-1"></h2>
           <p id="story-instructions"></p>
           <p class="story-turn" id="story-turn"></p>
           <ol class="story-lines" id="story-lines" aria-live="polite"></ol>
@@ -165,8 +174,8 @@
         <div class="streak-box"><span data-i18n="starStreak">🔥 Star streak</span><strong id="streak-count">0</strong></div>
       </aside>
     </section>
-    <p class="bottom-note" data-i18n="bottomNote">🌈 There are no wrong turns in learning. Give it a go!</p>
-    <section class="travel-break" aria-labelledby="screen-free-heading">
+    <p class="bottom-note" id="bottom-note" data-i18n="bottomNote">🌈 There are no wrong turns in learning. Give it a go!</p>
+    <section class="travel-break" id="travel-break" aria-labelledby="screen-free-heading">
       <h2 id="screen-free-heading" data-i18n="screenFreeTitle">Ready for a screen-free break?</h2>
       <p data-i18n="screenFreeDescription">Try one of these together, then put the screen away.</p>
       <div class="screen-free-grid">
@@ -184,6 +193,7 @@
       <h2 id="result-title">Galaxy explorer!</h2>
       <p id="result-message"></p>
       <button class="restart-button" id="restart-button" type="button" data-i18n="playAgain">Play another mission 🚀</button>
+      <button class="result-selection-button" id="result-selection-button" type="button" data-i18n="backToAdventures">Back to adventures</button>
     </div>
   </div>
   <div class="sr-only" id="announcer" aria-live="polite"></div>
