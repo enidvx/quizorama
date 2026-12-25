@@ -10,6 +10,8 @@
         game: "math", round: 0, score: 0, streak: 0, stars: 0, missionTotal: roundsPerMission,
         sound: true, theme: "dark", lang: locale.lang, order: [], locked: false, selectedAnswer: null,
         shapeOrder: [], shapePlaced: {}, shapeSelected: null, shapeFeedbackKey: "", shapeFeedbackId: "", shapeWrongTarget: null, shapeDrag: null,
+        shapeMode: "match", blockPieces: [], blockColumns: 4, blockRows: 4,
+        blockDrag: null, blockKeyboardDrag: null,
         memoryCards: [], memoryRevealed: [], memoryMatched: [], memoryOpen: [], memoryLocked: false,
         memoryFeedbackKey: "", memoryTimer: null, audio: null,
         ispyTargets: [], ispyRound: 0, ispyBoard: [], ispyFound: 0, ispyComplete: false, ispyFeedbackKey: "",
@@ -41,6 +43,9 @@
         document.querySelectorAll("[data-i18n-aria]").forEach((element) => {
           element.setAttribute("aria-label", text(element.dataset.i18nAria));
         });
+        document.querySelectorAll("[data-i18n-title]").forEach((element) => {
+          element.title = text(element.dataset.i18nTitle);
+        });
         document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
           element.setAttribute("placeholder", text(element.dataset.i18nPlaceholder));
         });
@@ -68,7 +73,7 @@
         return result;
       }
       function createMaze() {
-        const size = 7;
+        const size = [5, 7, 9][Math.floor(Math.random() * 3)];
         const length = size * 2 + 1;
         const grid = Array.from({ length }, () => Array(length).fill(1));
         const stack = [{ x: 1, y: 1 }];
@@ -87,6 +92,45 @@
           stack.push({ x: next.x, y: next.y });
         }
         return { grid, player: { x: 1, y: 1 }, exit: { x: length - 2, y: length - 2 } };
+      }
+      function createBlockPuzzle() {
+        const sizes = [[4, 3], [5, 3], [4, 4], [5, 4], [6, 4]];
+        const [columns, rows] = sizes[Math.floor(Math.random() * sizes.length)];
+        const targetCount = 4 + Math.floor(Math.random() * 3);
+        const regions = [{ x: 0, y: 0, width: columns, height: rows }];
+        while (regions.length < targetCount) {
+          const splittable = regions.filter((region) => region.width > 1 || region.height > 1);
+          if (!splittable.length) break;
+          const regionIndex = regions.indexOf(splittable[Math.floor(Math.random() * splittable.length)]);
+          const region = regions.splice(regionIndex, 1)[0];
+          const directions = shuffle([
+            ...(region.width > 1 ? ["vertical"] : []),
+            ...(region.height > 1 ? ["horizontal"] : [])
+          ]);
+          const direction = directions[0];
+          if (direction === "vertical") {
+            const cut = 1 + Math.floor(Math.random() * (region.width - 1));
+            regions.push(
+              { x: region.x, y: region.y, width: cut, height: region.height },
+              { x: region.x + cut, y: region.y, width: region.width - cut, height: region.height }
+            );
+          } else {
+            const cut = 1 + Math.floor(Math.random() * (region.height - 1));
+            regions.push(
+              { x: region.x, y: region.y, width: region.width, height: cut },
+              { x: region.x, y: region.y + cut, width: region.width, height: region.height - cut }
+            );
+          }
+        }
+        const pieces = shuffle(regions.map((region, index) => ({
+          id: `block-${index}`,
+          cells: Array.from({ length: region.height }, (_, y) =>
+            Array.from({ length: region.width }, (_, x) => [x, y])
+          ).flat(),
+          color: ["#ff8175", "#63bdec", "#ffd05a", "#59d99b", "#b18aff", "#ff9bc2"][index],
+          placedAt: null
+        })));
+        return { columns, rows, pieces };
       }
       function playTone(frequency, duration = .12) {
         if (!state.sound) return;
@@ -114,9 +158,36 @@
         $("maze-play-area").hidden = mode !== "maze";
         $("story-play-area").hidden = mode !== "story";
       }
+      function showMissionView() {
+        $("adventure-hero").hidden = true;
+        $("adventure-selection").hidden = true;
+        $("play-layout").hidden = false;
+        $("bottom-note").hidden = true;
+        $("travel-break").hidden = true;
+        $("return-to-adventures").hidden = false;
+        document.body.classList.add("mission-active");
+        window.scrollTo(0, 0);
+      }
+      function showAdventureSelection() {
+        $("adventure-hero").hidden = false;
+        $("adventure-selection").hidden = false;
+        $("play-layout").hidden = true;
+        $("bottom-note").hidden = false;
+        $("travel-break").hidden = false;
+        $("return-to-adventures").hidden = true;
+        document.body.classList.remove("mission-active");
+      }
+      function returnToAdventureSelection() {
+        clearTimeout(state.memoryTimer);
+        state.memoryTimer = null;
+        $("result-overlay").classList.remove("show");
+        showAdventureSelection();
+        document.querySelector(`.game-card[data-game="${state.game}"]`)?.focus();
+      }
       function startSelectedMission() {
         clearTimeout(state.memoryTimer);
         state.memoryTimer = null;
+        showMissionView();
         if (state.game === "shapes") startShapeMission();
         else if (state.game === "memory") startMemoryMission();
         else if (state.game === "ispy") startISpyMission();
@@ -129,8 +200,16 @@
         state.round = 0;
         state.score = 0;
         state.streak = 0;
-        state.shapeOrder = shuffle(shapeDefinitions).slice(0, roundsPerMission);
+        state.shapeMode = Math.random() < .5 ? "match" : "blocks";
+        const blockPuzzle = state.shapeMode === "blocks" ? createBlockPuzzle() : null;
+        state.blockPieces = blockPuzzle?.pieces ?? [];
+        state.blockColumns = blockPuzzle?.columns ?? 4;
+        state.blockRows = blockPuzzle?.rows ?? 4;
+        state.blockDrag = null;
+        state.blockKeyboardDrag = null;
+        state.shapeOrder = state.shapeMode === "match" ? shuffle(shapeDefinitions).slice(0, roundsPerMission) : [];
         state.missionTotal = state.shapeOrder.length;
+        if (state.shapeMode === "blocks") state.missionTotal = state.blockPieces.length;
         state.shapePlaced = {};
         state.shapeSelected = null;
         state.shapeFeedbackKey = "";
@@ -165,6 +244,12 @@
         return svg;
       }
       function renderShapeGame() {
+        if (state.shapeMode === "blocks") {
+          renderBlockGame();
+          return;
+        }
+        $("shape-match-board").hidden = false;
+        $("block-builder").hidden = true;
         $("round-label").textContent = text("shapeMission");
         $("progress-label").textContent = text("shapeProgress", { score: state.score, total: state.missionTotal });
         $("progress-fill").style.width = `${state.score / state.missionTotal * 100}%`;
@@ -217,6 +302,316 @@
           ? text("buddyCorrect")
           : state.shapeFeedbackKey === "shapeTry" || state.shapeFeedbackKey === "shapeChoose"
             ? text("buddyWrong") : text("buddyReady");
+      }
+      function blockPieceDimensions(piece) {
+        return {
+          width: Math.max(...piece.cells.map(([x]) => x)) + 1,
+          height: Math.max(...piece.cells.map(([, y]) => y)) + 1
+        };
+      }
+      function appendBlockSquares(container, piece, width, height) {
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            const square = document.createElement("span");
+            square.className = "block-piece-square";
+            square.dataset.blockX = String(x);
+            square.dataset.blockY = String(y);
+            if (piece.cells.some(([cellX, cellY]) => cellX === x && cellY === y)) {
+              square.style.background = piece.color;
+            }
+            container.append(square);
+          }
+        }
+      }
+      function createBlockPieceButton(piece, index, placed = false) {
+        const { width, height } = blockPieceDimensions(piece);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `block-piece${placed ? " block-piece-placed" : ""}${state.blockKeyboardDrag?.pieceId === piece.id ? " keyboard-held" : ""}`;
+        button.dataset.blockPiece = piece.id;
+        button.style.gridTemplateColumns = `repeat(${width}, minmax(0, 1fr))`;
+        if (placed) {
+          button.style.gridTemplateRows = `repeat(${height}, minmax(0, 1fr))`;
+          button.style.gridColumn = `${piece.placedAt.column + 1} / span ${width}`;
+          button.style.gridRow = `${piece.placedAt.row + 1} / span ${height}`;
+          button.setAttribute("aria-label", text("shapeBlockPlacedPieceLabel", {
+            number: index + 1, row: piece.placedAt.row + 1, column: piece.placedAt.column + 1
+          }));
+        } else {
+          button.setAttribute("aria-label", text("shapeBlockPieceLabel", { number: index + 1 }));
+          button.setAttribute("aria-pressed", String(state.blockKeyboardDrag?.pieceId === piece.id));
+        }
+        appendBlockSquares(button, piece, width, height);
+        button.addEventListener("pointerdown", (event) => startBlockPieceDrag(event, piece, button));
+        button.addEventListener("keydown", (event) => handleBlockPieceKeyDown(event, piece));
+        return button;
+      }
+      function createBlockPiecePlaceholder(piece) {
+        const { width, height } = blockPieceDimensions(piece);
+        const placeholder = document.createElement("div");
+        placeholder.className = "block-piece block-piece-placeholder";
+        placeholder.setAttribute("aria-hidden", "true");
+        placeholder.style.gridTemplateColumns = `repeat(${width}, minmax(0, 1fr))`;
+        appendBlockSquares(placeholder, piece, width, height);
+        return placeholder;
+      }
+      function createBlockPreview(piece, column, row) {
+        const { width, height } = blockPieceDimensions(piece);
+        const preview = document.createElement("div");
+        preview.className = "block-piece-preview";
+        preview.setAttribute("aria-hidden", "true");
+        preview.style.gridTemplateColumns = `repeat(${width}, minmax(0, 1fr))`;
+        preview.style.gridTemplateRows = `repeat(${height}, minmax(0, 1fr))`;
+        preview.style.gridColumn = `${column + 1} / span ${width}`;
+        preview.style.gridRow = `${row + 1} / span ${height}`;
+        appendBlockSquares(preview, piece, width, height);
+        return preview;
+      }
+      function renderBlockGame(focusPieceId = null) {
+        const placedCount = state.blockPieces.filter((piece) => piece.placedAt).length;
+        $("round-label").textContent = text("shapeBlockMission");
+        $("progress-label").textContent = text("shapeBlockProgress", { score: placedCount, total: state.missionTotal });
+        $("progress-fill").style.width = `${placedCount / state.missionTotal * 100}%`;
+        const progress = document.querySelector('[role="progressbar"]');
+        progress.setAttribute("aria-valuemax", String(state.missionTotal));
+        progress.setAttribute("aria-valuenow", String(placedCount));
+        $("shape-title").textContent = text("shapeBlockTitle");
+        $("shape-instructions").textContent = text("shapeBlockInstructions");
+        $("shape-match-board").hidden = true;
+        $("block-builder").hidden = false;
+        $("block-pieces").setAttribute("aria-label", text("shapeBlockPiecesLabel"));
+        $("block-board").setAttribute("aria-label", text("shapeBlockBoardLabel"));
+        $("block-pieces").replaceChildren();
+        state.blockPieces.forEach((piece, index) => {
+          $("block-pieces").append(piece.placedAt
+            ? createBlockPiecePlaceholder(piece)
+            : createBlockPieceButton(piece, index));
+        });
+        const emptyGrid = $("block-board-empty-grid");
+        const piecesLayer = $("block-board-pieces");
+        emptyGrid.replaceChildren();
+        piecesLayer.replaceChildren();
+        for (const layer of [emptyGrid, piecesLayer]) {
+          layer.style.gridTemplateColumns = `repeat(${state.blockColumns}, minmax(0, 1fr))`;
+          layer.style.gridTemplateRows = `repeat(${state.blockRows}, minmax(0, 1fr))`;
+        }
+        $("block-board").style.aspectRatio = `${state.blockColumns} / ${state.blockRows}`;
+        for (let y = 0; y < state.blockRows; y++) {
+          for (let x = 0; x < state.blockColumns; x++) {
+            const cell = document.createElement("span");
+            cell.className = "block-board-cell";
+            cell.setAttribute("aria-hidden", "true");
+            emptyGrid.append(cell);
+          }
+        }
+        state.blockPieces.forEach((piece, index) => {
+          if (piece.placedAt) piecesLayer.append(createBlockPieceButton(piece, index, true));
+        });
+        if (state.blockKeyboardDrag) {
+          const piece = state.blockPieces.find((item) => item.id === state.blockKeyboardDrag.pieceId);
+          if (piece) {
+            piecesLayer.append(createBlockPreview(
+              piece, state.blockKeyboardDrag.column, state.blockKeyboardDrag.row
+            ));
+          }
+        }
+        $("block-reset").hidden = state.shapeFeedbackKey !== "shapeBlockTry";
+        $("shape-feedback").textContent = state.shapeFeedbackKey ? text(state.shapeFeedbackKey) : "";
+        $("shape-feedback").className = `hands-on-feedback${["shapeTry", "shapeChoose", "shapeBlockTry", "shapeBlockDrop", "shapeBlockDropInvalid"].includes(state.shapeFeedbackKey) ? " miss" : ""}`;
+        $("buddy-caption").textContent = state.shapeFeedbackKey === "shapeBlockCorrect"
+          ? text("buddyCorrect")
+          : ["shapeTry", "shapeChoose", "shapeBlockTry", "shapeBlockDrop", "shapeBlockDropInvalid"].includes(state.shapeFeedbackKey)
+            ? text("buddyWrong") : text("buddyReady");
+        updateStarCount();
+        if (focusPieceId) {
+          document.querySelector(`[data-block-piece="${focusPieceId}"]`)?.focus({ preventScroll: true });
+        }
+      }
+      function startBlockPieceDrag(event, piece, button) {
+        if (event.button !== 0 || state.blockDrag || state.blockKeyboardDrag) return;
+        event.preventDefault();
+        const bounds = button.getBoundingClientRect();
+        const grabbedSquare = event.target.closest(".block-piece-square");
+        const dimensions = blockPieceDimensions(piece);
+        const ghost = button.cloneNode(true);
+        ghost.className = "block-drag-ghost";
+        ghost.removeAttribute("data-block-piece");
+        ghost.setAttribute("aria-hidden", "true");
+        ghost.style.gridTemplateColumns = `repeat(${dimensions.width}, minmax(0, 1fr))`;
+        ghost.style.gridTemplateRows = `repeat(${dimensions.height}, minmax(0, 1fr))`;
+        ghost.style.width = `${bounds.width}px`;
+        ghost.style.height = `${bounds.height}px`;
+        ghost.style.left = `${bounds.left}px`;
+        ghost.style.top = `${bounds.top}px`;
+        document.body.append(ghost);
+        button.classList.add("dragging");
+        state.blockDrag = {
+          pieceId: piece.id,
+          pointerId: event.pointerId,
+          grabX: Number(grabbedSquare?.dataset.blockX ?? 0),
+          grabY: Number(grabbedSquare?.dataset.blockY ?? 0),
+          offsetX: event.clientX - bounds.left,
+          offsetY: event.clientY - bounds.top,
+          source: button,
+          ghost
+        };
+        document.addEventListener("pointermove", moveBlockPieceDrag, { passive: false });
+        document.addEventListener("pointerup", finishBlockPieceDrag);
+        document.addEventListener("pointercancel", cancelBlockPieceDrag);
+      }
+      function moveBlockPieceDrag(event) {
+        const drag = state.blockDrag;
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        event.preventDefault();
+        drag.ghost.style.left = `${event.clientX - drag.offsetX}px`;
+        drag.ghost.style.top = `${event.clientY - drag.offsetY}px`;
+      }
+      function removeBlockDragListeners() {
+        document.removeEventListener("pointermove", moveBlockPieceDrag);
+        document.removeEventListener("pointerup", finishBlockPieceDrag);
+        document.removeEventListener("pointercancel", cancelBlockPieceDrag);
+      }
+      function getBlockDropPosition(clientX, clientY, grabX, grabY) {
+        const grid = $("block-board-empty-grid");
+        const firstCell = grid.querySelector(".block-board-cell");
+        if (!firstCell) return null;
+        const boardBounds = grid.getBoundingClientRect();
+        if (clientX < boardBounds.left || clientX > boardBounds.right || clientY < boardBounds.top || clientY > boardBounds.bottom) {
+          return null;
+        }
+        const cellBounds = firstCell.getBoundingClientRect();
+        const styles = getComputedStyle($("block-board-pieces"));
+        const stepX = cellBounds.width + parseFloat(styles.columnGap);
+        const stepY = cellBounds.height + parseFloat(styles.rowGap);
+        const column = Math.round((clientX - cellBounds.left - cellBounds.width / 2) / stepX);
+        const row = Math.round((clientY - cellBounds.top - cellBounds.height / 2) / stepY);
+        if (column < 0 || column >= state.blockColumns || row < 0 || row >= state.blockRows) return null;
+        return { column: column - grabX, row: row - grabY };
+      }
+      function finishBlockPieceDrag(event) {
+        const drag = state.blockDrag;
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        event.preventDefault();
+        state.blockDrag = null;
+        removeBlockDragListeners();
+        drag.ghost.remove();
+        const piece = state.blockPieces.find((item) => item.id === drag.pieceId);
+        if (!piece) return;
+        const position = getBlockDropPosition(event.clientX, event.clientY, drag.grabX, drag.grabY);
+        if (!position) {
+          if (piece.placedAt) {
+            piece.placedAt = null;
+            state.shapeFeedbackKey = "shapeBlockRemoved";
+          } else {
+            state.shapeFeedbackKey = "shapeBlockDrop";
+          }
+          renderBlockGame(piece.id);
+          return;
+        }
+        const { width, height } = blockPieceDimensions(piece);
+        if (position.column < 0 || position.row < 0 ||
+            position.column + width > state.blockColumns || position.row + height > state.blockRows) {
+          state.shapeFeedbackKey = "shapeBlockDropInvalid";
+          renderBlockGame(piece.id);
+          return;
+        }
+        piece.placedAt = position;
+        state.shapeFeedbackKey = "";
+        if (state.blockPieces.every((item) => item.placedAt)) checkBlockArrangement(piece.id);
+        else renderBlockGame(piece.id);
+      }
+      function cancelBlockPieceDrag(event) {
+        const drag = state.blockDrag;
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        state.blockDrag = null;
+        removeBlockDragListeners();
+        drag.ghost.remove();
+        renderBlockGame(drag.pieceId);
+      }
+      function handleBlockPieceKeyDown(event, piece) {
+        let keyboardDrag = state.blockKeyboardDrag;
+        if (!keyboardDrag) {
+          if (event.key !== " " && event.key !== "Enter") return;
+          event.preventDefault();
+          const position = piece.placedAt ?? { column: 0, row: 0 };
+          state.blockKeyboardDrag = { pieceId: piece.id, ...position };
+          state.shapeFeedbackKey = "shapeBlockKeyboardPickup";
+          renderBlockGame(piece.id);
+          return;
+        }
+        if (keyboardDrag.pieceId !== piece.id) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          state.blockKeyboardDrag = null;
+          state.shapeFeedbackKey = "shapeBlockKeyboardCancel";
+          renderBlockGame(piece.id);
+          return;
+        }
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          piece.placedAt = { column: keyboardDrag.column, row: keyboardDrag.row };
+          state.blockKeyboardDrag = null;
+          state.shapeFeedbackKey = "";
+          if (state.blockPieces.every((item) => item.placedAt)) checkBlockArrangement(piece.id);
+          else renderBlockGame(piece.id);
+          return;
+        }
+        const moves = {
+          ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]
+        };
+        const [moveX, moveY] = moves[event.key] ?? [];
+        if (moveX === undefined) return;
+        event.preventDefault();
+        const { width, height } = blockPieceDimensions(piece);
+        keyboardDrag.column = Math.max(0, Math.min(state.blockColumns - width, keyboardDrag.column + moveX));
+        keyboardDrag.row = Math.max(0, Math.min(state.blockRows - height, keyboardDrag.row + moveY));
+        renderBlockGame(piece.id);
+      }
+      function checkBlockArrangement(focusPieceId = null) {
+        const occupied = new Set();
+        let correct = true;
+        for (const piece of state.blockPieces) {
+          const { width, height } = blockPieceDimensions(piece);
+          for (const [x, y] of piece.cells) {
+            const column = piece.placedAt.column + x;
+            const row = piece.placedAt.row + y;
+            const cell = `${column}:${row}`;
+            if (column < 0 || column >= state.blockColumns ||
+                row < 0 || row >= state.blockRows || occupied.has(cell)) {
+              correct = false;
+            }
+            occupied.add(cell);
+          }
+          if (piece.cells.length !== width * height) correct = false;
+        }
+        if (occupied.size !== state.blockColumns * state.blockRows) correct = false;
+        if (!correct) {
+          state.shapeFeedbackKey = "shapeBlockTry";
+          state.streak = 0;
+          $("buddy").textContent = "🫶";
+          $("streak-count").textContent = "0";
+          renderBlockGame(focusPieceId);
+          $("announcer").textContent = $("shape-feedback").textContent;
+          return;
+        }
+        state.shapeFeedbackKey = "shapeBlockCorrect";
+        state.score = state.missionTotal;
+        state.stars += state.missionTotal;
+        state.streak = state.missionTotal;
+        $("buddy").textContent = "🤩";
+        $("streak-count").textContent = String(state.streak);
+        playTone(660, .11);
+        renderBlockGame();
+        $("announcer").textContent = $("shape-feedback").textContent;
+        finishHandsOnMission();
+      }
+      function resetBlockArrangement() {
+        state.blockPieces.forEach((piece) => { piece.placedAt = null; });
+        state.shapeFeedbackKey = "";
+        state.streak = 0;
+        $("streak-count").textContent = "0";
+        $("buddy").textContent = "🤖";
+        renderBlockGame(state.blockPieces[0]?.id);
       }
       function attachShapePiece(piece, shape) {
         piece.addEventListener("click", () => {
@@ -315,8 +710,8 @@
         state.streak = 0;
         state.missionTotal = roundsPerMission;
         state.order = [];
-        state.memoryCards = shuffle(memoryDefinitions).slice(0, roundsPerMission)
-          .flatMap((card) => [{ ...card }, { ...card }]);
+        state.memoryCards = shuffle(shuffle(memoryDefinitions).slice(0, roundsPerMission)
+          .flatMap((card) => [{ ...card }, { ...card }]));
         state.memoryRevealed = Array(state.memoryCards.length).fill(false);
         state.memoryMatched = Array(state.memoryCards.length).fill(false);
         state.memoryOpen = [];
@@ -347,9 +742,9 @@
       }
       function prepareISpyBoard() {
         const target = state.ispyTargets[state.ispyRound];
-        const decoys = shuffle(memoryDefinitions.filter((item) => item.id !== target.id)).slice(0, 13);
+        const decoys = shuffle(memoryDefinitions.filter((item) => item.id !== target.id)).slice(0, 15);
         state.ispyBoard = shuffle([
-          ...Array.from({ length: 3 }, () => ({ ...target, isTarget: true, found: false })),
+          { ...target, isTarget: true, found: false },
           ...decoys.map((item) => ({ ...item, isTarget: false, found: false }))
         ]);
         state.ispyFound = 0;
@@ -367,7 +762,14 @@
         progress.setAttribute("aria-valuenow", String(state.score));
         $("ispy-title").textContent = text("iSpyTitle");
         $("ispy-instructions").textContent = text("iSpyInstructions");
-        $("ispy-target").textContent = `${target.emoji} ${text("iSpyTarget", { name: target.name })}`;
+        const sample = document.createElement("span");
+        sample.className = "ispy-sample";
+        sample.textContent = target.emoji;
+        sample.setAttribute("aria-hidden", "true");
+        const prompt = document.createElement("span");
+        prompt.textContent = text("iSpyTarget", { name: target.name });
+        $("ispy-target").replaceChildren(sample, prompt);
+        $("ispy-target").setAttribute("aria-label", text("iSpyTarget", { name: target.name }));
         $("ispy-board").setAttribute("aria-label", text("iSpyBoard"));
         $("ispy-board").replaceChildren();
         state.ispyBoard.forEach((item, index) => {
@@ -404,7 +806,7 @@
         }
         tile.found = true;
         state.ispyFound++;
-        if (state.ispyFound === 3) {
+        if (state.ispyFound === 1) {
           state.ispyComplete = true;
           state.score++;
           state.stars++;
@@ -455,6 +857,7 @@
         $("maze-title").textContent = text("mazeTitle");
         $("maze-instructions").textContent = text("mazeInstructions");
         $("maze-board").setAttribute("aria-label", text("mazeBoardLabel"));
+        $("maze-board").style.gridTemplateColumns = `repeat(${state.maze.grid.length}, minmax(0, 1fr))`;
         $("maze-board").replaceChildren();
         state.maze.grid.forEach((row, y) => row.forEach((wall, x) => {
           const cell = document.createElement("span");
@@ -511,7 +914,6 @@
         $("buddy").textContent = "📖";
         $("buddy-caption").textContent = text("buddyReady");
         renderStoryGame();
-        $("story-input").focus();
       }
       function renderStoryGame() {
         $("round-label").textContent = text("storyMission");
@@ -691,7 +1093,8 @@
           const button = document.createElement("button");
           button.type = "button";
           button.className = "answer-button";
-          button.textContent = choice;
+          const choiceIcon = state.game === "opposites" ? question.choiceIcons?.[index] : "";
+          button.textContent = choiceIcon ? `${choiceIcon} ${choice}` : choice;
           button.disabled = state.locked;
           if (state.locked && index === question.answer) button.classList.add("correct");
           else if (state.locked && index === state.selectedAnswer) button.classList.add("wrong");
@@ -751,7 +1154,9 @@
           word: state.score === 1 ? text("oneResultStar") : text("manyResultStars")
         });
         if (state.game === "shapes") {
-          $("result-message").textContent = text("shapeResult", { total: state.missionTotal, stars });
+          $("result-message").textContent = text(state.shapeMode === "blocks" ? "shapeBlockResult" : "shapeResult", {
+            total: state.missionTotal, stars
+          });
         } else if (state.game === "memory") {
           $("result-message").textContent = text("memoryResult", { total: state.missionTotal, stars });
         } else if (state.game === "ispy") {
@@ -791,6 +1196,12 @@
           })[state.game];
           $("buddy-caption").textContent = text("buddyGameReady", { game: text(gameKeys[state.game]) });
           startSelectedMission();
+          const missionHeading = state.game === "shapes" ? $("shape-title")
+            : state.game === "memory" ? $("memory-title")
+              : state.game === "ispy" ? $("ispy-title")
+                : state.game === "maze" ? $("maze-title")
+                  : state.game === "story" ? $("story-title") : $("question-text");
+          missionHeading.focus({ preventScroll: true });
         });
       });
       $("next-button").addEventListener("click", nextQuestion);
@@ -800,6 +1211,9 @@
       });
       $("story-form").addEventListener("submit", addStorySentence);
       $("restart-button").addEventListener("click", startSelectedMission);
+      $("return-to-adventures").addEventListener("click", returnToAdventureSelection);
+      $("result-selection-button").addEventListener("click", returnToAdventureSelection);
+      $("block-reset").addEventListener("click", resetBlockArrangement);
       $("sound-toggle").addEventListener("click", () => {
         state.sound = !state.sound;
         $("sound-toggle").textContent = state.sound ? "🔊" : "🔇";
@@ -834,5 +1248,5 @@
         if (event.key === "Escape" && $("result-overlay").classList.contains("show")) $("restart-button").focus();
       });
       updatePageLanguage();
-      startSelectedMission();
+      showAdventureSelection();
     })();

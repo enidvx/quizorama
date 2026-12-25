@@ -199,6 +199,9 @@
 
   function makeOppositeQuestions(pairs, copy, translations) {
     const words = pairs.flatMap(([, first, second]) => [first, second]);
+    const wordIcons = new Map(pairs.flatMap(([emoji, first, second, firstEmoji = emoji, secondEmoji = emoji]) => [
+      [first, firstEmoji], [second, secondEmoji]
+    ]));
     const speakers = [translations.speakerRobot, translations.speakerAlien];
     return pairs.flatMap(([emoji, first, second], pairIndex) =>
       [first, second].flatMap((word, directionIndex) => {
@@ -211,9 +214,11 @@
             if (candidate !== word && candidate !== answer && !distractors.includes(candidate)) distractors.push(candidate);
           }
           const options = withAnswer(answer, distractors, seed);
-          return makeQuestion(`opposite-${pairIndex}-${directionIndex}-${speakerIndex}`, emoji,
+          const question = makeQuestion(`opposite-${pairIndex}-${directionIndex}-${speakerIndex}`, emoji,
             format(copy.oppositePrompt, { speaker, word }), copy.oppositeHint,
             options.choices, options.answer);
+          question.choiceIcons = options.choices.map((choice) => wordIcons.get(choice));
+          return question;
         });
       })
     );
