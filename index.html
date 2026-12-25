@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101426">
+  <meta name="description" content="Blast off on a cheerful quiz-and-puzzle adventure for curious young explorers.">
+  <title>Little Orbit — Big brain adventures!</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body data-theme="dark" data-lang="en">
+  <header class="topbar">
+    <div class="brand" aria-label="Little Orbit home" data-i18n-aria="brandHome">
+      <span class="brand-mark" aria-hidden="true">🚀</span>
+      <span>little orbit<small data-i18n="brandTagline">big brain adventures</small></span>
+    </div>
+    <div class="top-actions">
+      <div class="pill" aria-live="polite"><span aria-hidden="true">⭐</span><span id="star-count">0 stars</span></div>
+      <button class="control-button sound-button" id="sound-toggle" type="button" aria-label="Turn sound off" title="Turn sound off">🔊</button>
+      <button class="control-button theme-button" id="theme-toggle" type="button" aria-label="Switch to light mode" title="Switch to light mode">☀️</button>
+      <select class="control-button language-button" id="language-switch" aria-label="Choose language" data-i18n-aria="switchLanguage"><option value="index.html">EN</option><option value="de.html">DE</option><option value="sq.html">SQ</option></select>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="welcome-title">
+      <div class="hero-copy">
+        <span class="eyebrow"><span aria-hidden="true">✨</span> <span data-i18n="eyebrow">MISSION: CURIOUS</span></span>
+        <h1 id="welcome-title"><span data-i18n="welcomeFirst">Ready, little</span><br><span data-i18n="welcomeSecond">space explorer?</span></h1>
+        <p data-i18n="heroDescription">Pick a planet, solve some brainy puzzles, and collect stars on your way across the galaxy!</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span class="orbit-star star-one">✦</span><span class="orbit-star star-two">✦</span><span class="orbit-star star-three">✦</span>
+        <div class="planet">🪐</div>
+      </div>
+    </section>
+
+    <section aria-labelledby="choose-title">
+      <div class="section-heading">
+        <div><h2 id="choose-title" data-i18n="chooseTitle">Choose your adventure</h2><p data-i18n="chooseDescription">Which kind of brain power will you use?</p></div>
+        <span class="round-tag" data-i18n="ages">AGES 6–8</span>
+      </div>
+      <div class="game-grid" role="group" aria-label="Choose a puzzle type" data-i18n-aria="choosePuzzle">
+        <button class="game-card" type="button" data-game="math" aria-pressed="true">
+          <span class="card-check" aria-hidden="true">✓</span><span class="card-emoji" aria-hidden="true">🔢</span>
+          <h3 data-i18n="gameMath">Number Nebula</h3><p data-i18n="gameMathDescription">Count, add, and spot the number!</p>
+        </button>
+        <button class="game-card" type="button" data-game="words" aria-pressed="false">
+          <span class="card-check" aria-hidden="true">✓</span><span class="card-emoji" aria-hidden="true">📚</span>
+          <h3 data-i18n="gameWords">Word Woods</h3><p data-i18n="gameWordsDescription">Explore letters, words, and rhymes!</p>
+        </button>
+        <button class="game-card" type="button" data-game="patterns" aria-pressed="false">
+          <span class="card-check" aria-hidden="true">✓</span><span class="card-emoji" aria-hidden="true">🧩</span>
+          <h3 data-i18n="gamePatterns">Pattern Planet</h3><p data-i18n="gamePatternsDescription">What comes next? You can figure it out!</p>
+        </button>
+        <button class="game-card" type="button" data-game="nature" aria-pressed="false">
+          <span class="card-check" aria-hidden="true">✓</span><span class="card-emoji" aria-hidden="true">🦕</span>
+          <h3 data-i18n="gameNature">Wonder World</h3><p data-i18n="gameNatureDescription">Discover animals and amazing things!</p>
+        </button>
+        <button class="game-card" type="button" data-game="odd" aria-pressed="false">
+          <span class="card-check" aria-hidden="true">✓</span><span class="card-emoji" aria-hidden="true">🦊</span>
+          <h3 data-i18n="gameOdd">Odd One Out</h3><p data-i18n="gameOddDescription">Find the picture that doesn't belong!</p>
+        </button>
+        <button class="game-card" type="button" data-game="logic" aria-pressed="false">
+          <span class="card-check" aria-hidden="true">✓</span><span class="card-emoji" aria-hidden="true">🧩</span>
+          <h3 data-i18n="gameLogic">Picture Logic</h3><p data-i18n="gameLogicDescription">Find what belongs together!</p>
+        </button>
+        <button class="game-card" type="button" data-game="shapes" aria-pressed="false">
+          <span class="card-check" aria-hidden="true">✓</span><span class="card-emoji" aria-hidden="true">🔷</span>
+          <h3 data-i18n="gameShapes">Shape Station</h3><p data-i18n="gameShapesDescription">Drag shapes to their matching spots!</p>
+        </button>
+        <button class="game-card" type="button" data-game="memory" aria-pressed="false">
+          <span class="card-check" aria-hidden="true">✓</span><span class="card-emoji" aria-hidden="true">🌙</span>
+          <h3 data-i18n="gameMemory">Memory Moon</h3><p data-i18n="gameMemoryDescription">Flip cards and find the matching pairs!</p>
+        </button>
+      </div>
+    </section>
+
+    <section class="play-layout" aria-label="Your puzzle mission" data-i18n-aria="puzzleMission">
+      <div class="quiz-panel">
+        <div class="quiz-topline"><span id="round-label"></span><span id="progress-label"></span></div>
+        <div class="progress-track" role="progressbar" aria-label="Mission progress" data-i18n-aria="missionProgress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="question-area" id="question-area">
+          <div class="question-emoji" id="question-emoji" aria-hidden="true">🍎</div>
+          <h2 class="question-text" id="question-text"></h2>
+          <p class="question-hint" id="question-hint"></p>
+          <div class="answers" id="answers" role="group" aria-label="Answer choices" data-i18n-aria="answerChoices"></div>
+          <div class="feedback-row" aria-live="polite">
+            <span class="feedback" id="feedback"></span>
+            <button class="next-button" id="next-button" type="button">Next puzzle →</button>
+          </div>
+        </div>
+        <div class="hands-on-area" id="shape-play-area" hidden>
+          <span aria-hidden="true" style="font-size: 2.3rem">🔷</span>
+          <h2 id="shape-title"></h2>
+          <p id="shape-instructions"></p>
+          <div class="shape-board">
+            <div class="shape-pieces" id="shape-pieces" role="group"></div>
+            <div class="shape-targets" id="shape-targets" role="group"></div>
+          </div>
+          <p class="hands-on-feedback" id="shape-feedback" aria-live="polite"></p>
+        </div>
+        <div class="hands-on-area" id="memory-play-area" hidden>
+          <span aria-hidden="true" style="font-size: 2.3rem">🌙</span>
+          <h2 id="memory-title"></h2>
+          <p id="memory-instructions"></p>
+          <div class="memory-grid" id="memory-grid" role="group"></div>
+          <p class="hands-on-feedback" id="memory-feedback" aria-live="polite"></p>
+        </div>
+      </div>
+      <aside class="side-panel" aria-label="Your space buddy" data-i18n-aria="spaceBuddy">
+        <h3 data-i18n="missionControl">Mission control</h3>
+        <div class="buddy-scene"><span class="buddy" id="buddy" aria-hidden="true">👾</span></div>
+        <p class="buddy-caption" id="buddy-caption"></p>
+        <div class="streak-box"><span data-i18n="starStreak">🔥 Star streak</span><strong id="streak-count">0</strong></div>
+      </aside>
+    </section>
+    <p class="bottom-note" data-i18n="bottomNote">🌈 There are no wrong turns in learning. Give it a go!</p>
+  </main>
+
+  <div class="overlay" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="result-card">
+      <div class="result-emoji" id="result-emoji">🏆</div>
+      <h2 id="result-title">Galaxy explorer!</h2>
+      <p id="result-message"></p>
+      <button class="restart-button" id="restart-button" type="button" data-i18n="playAgain">Play another mission 🚀</button>
+    </div>
+  </div>
+  <div class="sr-only" id="announcer" aria-live="polite"></div>
+
+  <script src="locales/en.js"></script>
+  <script src="pool-builder.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
